@@ -139,6 +139,7 @@ public final class RingModel {
         next.usesAccessorySetup = RingSetup.isEnabled
         next.isFirmwareUpdating = ble.isFirmwareUpdateInProgress
         next.firmwareVersion = ble.firmwareVersion
+        next.buttonMap = ble.buttonMap
         next.autoSync = ble.autoSyncOfflineRecordings
         next.autoClear = ble.autoClearRingStorage
         next.isSettingUp = setup.isPickerInFlight || setup.isSearching

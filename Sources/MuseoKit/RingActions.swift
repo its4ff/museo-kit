@@ -40,6 +40,9 @@ public struct RingActions {
     /// Ask the ring for a fresh battery level, storage state and file list (a ring sheet
     /// calls it on appear).
     public var refresh: () -> Void
+    /// Write a button map to the ring, then read it back (`RingBLEManager.setButtonMap`).
+    /// Only from a person's pick: nothing writes it on its own.
+    public var setButtonMap: (RingButtonMap, @escaping (RingButtonMapWrite) -> Void) -> Void
 
     public init(
         setUp: @escaping () -> Void = {},
@@ -54,8 +57,10 @@ public struct RingActions {
         openFirmware: @escaping () -> Void = {},
         setAutoSync: @escaping (Bool) -> Void = { _ in },
         setAutoClear: @escaping (Bool) -> Void = { _ in },
-        refresh: @escaping () -> Void = {}
+        refresh: @escaping () -> Void = {},
+        setButtonMap: @escaping (RingButtonMap, @escaping (RingButtonMapWrite) -> Void) -> Void = { _, done in done(.refused("no ring")) }
     ) {
+        self.setButtonMap = setButtonMap
         self.setUp = setUp
         self.lookForIt = lookForIt
         self.disconnect = disconnect
@@ -102,7 +107,9 @@ public struct RingActions {
                 if !ble.autoSyncOfflineRecordings, ble.canTransferOfflineFiles, !ble.isOfflineSyncBusy {
                     ble.requestRingFileList()
                 }
-            }
+                if ble.supportsButtonMap { ble.requestButtonMap() }
+            },
+            setButtonMap: { map, done in ble.setButtonMap(map, completion: done) }
         )
     }
 

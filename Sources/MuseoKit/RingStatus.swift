@@ -76,6 +76,9 @@ public nonisolated struct RingStatus: Equatable, Sendable {
     public var isFirmwareUpdating = false
     /// The firmware the ring says it runs, like "1.64". Nil until it has answered once.
     public var firmwareVersion: String?
+    /// What each click does, as the ring last said. Nil until it answers, and on firmware
+    /// older than 1.73, which has no button map.
+    public var buttonMap: RingButtonMap?
 
     // Beyond the spec, all optional for views:
 
