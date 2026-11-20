@@ -259,6 +259,11 @@ public final class RingBLEManager: NSObject, ObservableObject, CBCentralManagerD
     /// `0x1E`). Nil until it answers. For tools like a console: in testing (2026-10-14) neither
     /// value changed a recording, so the kit keeps noise reduction at 0 and leaves AGC alone.
     @Published public private(set) var recordingSound: RingRecordingSound?
+    /// The ring's button map, as it last said (`0x2C`, answered by `0x2D`). Nil until it
+    /// answers, and on firmware older than 1.73, which has none.
+    @Published public internal(set) var buttonMap: RingButtonMap?
+    /// A button map write waiting on the ring (`setButtonMap`).
+    var pendingButtonMapWrite: PendingButtonMapWrite?
     /// The firmware the ring says it runs, "major.minor" like "1.64" (Treaty `0x0B`, answered
     /// by `0x0C`, as muse 54 reads it). Asked once per connection, so it's fresh after an
     /// update restarts the ring. Kept while the ring is away; nil until it answers, and
@@ -897,6 +902,7 @@ public final class RingBLEManager: NSObject, ObservableObject, CBCentralManagerD
         let version = "\(bytes[0]).\(bytes[1])"
         print("[muse][ble] ring runs firmware \(version)")
         if firmwareVersion != version { firmwareVersion = version }
+        if supportsButtonMap, buttonMap == nil { requestButtonMap() }
     }
 
     // MARK: - Capture delivery
@@ -1184,6 +1190,8 @@ public final class RingBLEManager: NSObject, ObservableObject, CBCentralManagerD
             if !frame.payload.isEmpty {
                 handleRecordParams(frame.payload)
             }
+        case .buttonMapApply:
+            handleButtonMap(frame.payload)
         case .setRecordBitrate:
             // The ack payload is a status byte, not a bitrate code — reading it as
             // one and "correcting" it is how you get an endless write loop.
@@ -1480,6 +1488,8 @@ public final class RingBLEManager: NSObject, ObservableObject, CBCentralManagerD
         didRunProtocolStartup = false
         didCorrectBitrate = false
         didResetNoiseReduction = false
+        buttonMap = nil
+        finishButtonMapWrite(.refused("ring disconnected"))
         isConnected = false
         isBondConfirmed = false
         bondAsksThisConnection = 0

@@ -258,6 +258,7 @@ extension RingBLEManager {
             return true
         case .errorState:
             let code = frame.payload.first ?? 0xFF
+            if handleButtonMapReply(code) { return true }
             if handleDeletionReply(code) { return true }
             return handleOfflineError(code)
         default:

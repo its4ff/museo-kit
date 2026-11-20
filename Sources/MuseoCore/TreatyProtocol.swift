@@ -38,6 +38,13 @@ enum TreatyCommand: UInt8 {
     case setRecordBitrate = 0x1D
     /// The ring's answer to `getRecordBitrate`: bitrate code, noise reduction, AGC.
     case recordParams = 0x1E
+    /// Write the button map: 8 bytes (`RingButtonMap`). The ring answers on 0xE0:
+    /// 0 saved, 1 a bad value, 0x16 the save failed. From firmware 1.73 (20261118A).
+    case setButtonMap = 0x2B
+    /// Read the button map. The ring answers with `buttonMapApply`.
+    case getButtonMap = 0x2C
+    /// The ring's button map, 8 bytes.
+    case buttonMapApply = 0x2D
     case errorState = 0xE0
     case systemState = 0xE1
     case getSystemState = 0xE2

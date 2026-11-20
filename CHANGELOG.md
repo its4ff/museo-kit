@@ -1,5 +1,14 @@
 # museo kit changelog
 
+## unreleased (branch button-map)
+
+**The button map** (firmware 1.73, 20261118A)
+- `RingButtonMap`, `RingButtonGesture` and `RingButtonAction`: what click, double click, three, four and five clicks do. Actions are nothing, play or pause, next track, memory, and stream (click to start, click to stop, stopping by itself after `streamMinutes`). Hold, 6 clicks and 10 clicks stay fixed in firmware.
+- `RingBLEManager.buttonMap` is read once per connection on firmware 1.73 and up (Treaty `0x2C`, answered by `0x2D`). `requestButtonMap()` asks again.
+- `RingBLEManager.setButtonMap(_:completion:)` writes it (`0x2B`), then reads it back, and says how it went (`RingButtonMapWrite`). Nothing in the kit writes it on its own.
+- `supportsButtonMap` says whether the ring's firmware has it.
+- Not yet: the ring telling the app about each click (firmware hasn't sent it yet), and the map in `RingStatus` and `RingActions`.
+
 ## 0.4.0
 
 **museo kit on the mac**
