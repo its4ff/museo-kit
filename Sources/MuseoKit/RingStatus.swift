@@ -66,7 +66,7 @@ public nonisolated struct RingStatus: Equatable, Sendable {
     public var freeStoragePercent: Int?
     /// Bring recordings in on their own when the ring links or stops recording.
     public var autoSync = true
-    /// Wipe the ring after a clean sync.
+    /// Each recording leaves the ring once it's saved on this device.
     public var autoClear = false
     /// Why the last sync stopped, in the house voice.
     public var syncError: String?

@@ -178,9 +178,9 @@ extension RingBLEManager {
         print("[muse][offline] leaving \(keys.count) earlier recording(s) on the ring; new ones come in")
     }
 
-    /// Wipes the ring's flash. Treaty has no per-file delete, so this is the only
-    /// way to reclaim space once recordings are safely on the phone. `quietly`
-    /// skips the user-facing error when the ring is busy.
+    /// Wipes the ring's flash, every recording at once, saved or not. Only when the person
+    /// asks (it can't be undone). The automatic way is the tidy, one saved recording at a
+    /// time (`RingTidy.swift`). `quietly` skips the user-facing error when the ring is busy.
     public func clearRingStorage(quietly: Bool = false) {
         guard canTransferOfflineFiles, !isSyncingOffline else {
             if !quietly { offlineSyncError = "can't clear while the ring is busy" }
@@ -195,28 +195,6 @@ extension RingBLEManager {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
             self?.requestSystemState()
         }
-    }
-
-    // MARK: - Auto clear
-
-    /// Wipes the ring once a sync leaves nothing unsaved. A file that failed
-    /// mid-transfer was never marked synced, so it stays and blocks the wipe.
-    /// Format is all-or-nothing.
-    private func maybeAutoClearRingStorage() {
-        guard autoClearRingStorage else { return }
-        // A file that couldn't be decoded never became a muse: it blocks the wipe too.
-        let unprotected = ringFiles.filter {
-            $0.size > 0 && !syncedOfflineKeys.contains($0.syncKey)
-        }
-        guard unprotected.isEmpty else {
-            print("[muse][offline] keeping ring storage: \(unprotected.count) file(s) not safely saved")
-            return
-        }
-        guard !ringFiles.isEmpty else { return }
-        // canTransferOfflineFiles is checked inside clearRingStorage too — if the
-        // user started a fresh recording since the sync, the wipe stands down.
-        print("[muse][offline] auto-clearing ring after clean sync")
-        clearRingStorage()
     }
 
     // MARK: - Auto sync
@@ -332,7 +310,10 @@ extension RingBLEManager {
         isListingRingFiles = false
         print("[muse][offline] file list: \(listedEntries.count) entries, \(ringFiles.count) file(s), \(unsyncedRingFiles.count) new (ring says \(ringSystemState.map { String($0.fileCount) } ?? "?"))")
 
-        guard pendingOfflineSync else { return }
+        guard pendingOfflineSync else {
+            scheduleRingTidy(after: 1.0)
+            return
+        }
         pendingOfflineSync = false
         startOfflineQueue()
     }
@@ -344,6 +325,7 @@ extension RingBLEManager {
             isSyncingOffline = false
             offlineQueueRemaining = 0
             print("[muse][offline] nothing new to sync")
+            scheduleRingTidy(after: 1.0)
             return
         }
         guard canTransferOfflineFiles else { return }
@@ -366,8 +348,8 @@ extension RingBLEManager {
             activeOfflineFileName = nil
             offlineSyncProgress = 0
             print("[muse][offline] sync complete")
-            maybeAutoClearRingStorage()
             requestSystemState()
+            scheduleRingTidy(after: 1.5)
             endOfflineBackgroundTask()
             return
         }
@@ -749,6 +731,8 @@ extension RingBLEManager {
         guard !syncedOfflineKeys.contains(syncKey) else { return }
         syncedOfflineKeys.insert(syncKey)
         persistSyncedOfflineKeys()
+        // Saved after the sync ended (the app can take a moment): the tidy can take it now.
+        scheduleRingTidy(after: 2.0)
     }
 
     func persistSyncedOfflineKeys() {

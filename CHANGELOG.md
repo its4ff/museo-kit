@@ -9,6 +9,13 @@
 - `supportsButtonMap` says whether the ring's firmware has it.
 - `RingStatus.buttonMap` for views, `RingActions.setButtonMap` for the pick, and `RingActions.refresh` reads the map again.
 - Not yet: the ring telling the app about each click (the firmware doesn't send it yet).
+- A map write waits for a delete in flight to answer first (both answer on `0xE0`).
+
+**Recordings leave the ring one at a time**
+- `autoClearRingStorage` (`RingActions.setAutoClear`) no longer wipes the ring after a clean sync. Each recording saved on this device leaves the ring by itself (Treaty `0x1B`), oldest first, after a sync, a file list or a save. Recordings another device hasn't brought in stay. The rules are in `RingTidy.swift`.
+- Why: the ring's file system slows with every file it holds. At about 80 files a double click took several seconds to light amber.
+- Still off by default (`Museo.start(clearsRingAfterSync:)`). With two devices on one ring, whichever saves a recording first takes it off.
+- After a pass that deleted something, the kit lists the ring again so the counts are right.
 
 ## 0.4.0
 

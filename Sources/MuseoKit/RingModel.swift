@@ -221,9 +221,9 @@ public final class RingModel {
     /// Recordings on the ring that aren't on this iphone yet.
     ///
     /// `offlineMuseCount` is exact only while a file list is in hand. Without one it is the
-    /// ring's raw file count, and recordings stay on the ring after they come in (Treaty has
-    /// no per-file delete), so it counts every one of them. Use the last exact count instead,
-    /// plus anything recorded since: files only pile up until the ring is cleared.
+    /// ring's raw file count, and recordings stay on the ring after they come in (unless the
+    /// tidy takes them), so it counts every one of them. Use the last exact count instead,
+    /// plus anything recorded since.
     private func waiting(_ ble: RingBLEManager, link: RingStatus.Link) -> Int {
         if ble.bringsInOnlyNewRecordings { return newWaiting(ble, link: link) }
         guard link == .linked else {
@@ -244,8 +244,8 @@ public final class RingModel {
             }
             lastKnownWaiting = ble.unsyncedRingFiles.count
         } else if !listed, !listing, hadFileList {
-            // The list emptied without a new one: the ring was cleared (by hand or after a
-            // clean sync). Nothing waits; its own count catches up in a beat.
+            // The list emptied without a new one: the ring was cleared (by hand, or the tidy
+            // took the last one). Nothing waits; its own count catches up in a beat.
             lastKnownWaiting = 0
             lastKnownFileCount = onRing ?? 0
         } else if !listing, onRing == 0 {

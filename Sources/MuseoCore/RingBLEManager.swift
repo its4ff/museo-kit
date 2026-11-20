@@ -163,12 +163,15 @@ public final class RingBLEManager: NSObject, ObservableObject, CBCentralManagerD
     /// list becomes the line: what's on the ring then stays there (`bringInEverything()`
     /// fetches it when asked, once), and everything after comes in.
     public var bringsInOnlyNewRecordings = false
-    /// Treaty has no per-file delete, so reclaiming space means formatting the
-    /// whole flash — only ever done automatically after a fully clean sync.
+    /// Each recording leaves the ring once it's saved on this device, one at a time
+    /// (Treaty `0x1B`, `RingTidy.swift`). Only what this device saved: a recording another
+    /// device hasn't brought in stays. Fewer files also keep the ring quick to start a
+    /// memory recording.
     @Published public var autoClearRingStorage = true {
         didSet {
             guard autoClearRingStorage != oldValue else { return }
             UserDefaults.standard.set(autoClearRingStorage, forKey: Self.autoClearRingDefault)
+            if autoClearRingStorage { scheduleRingTidy(after: 0.5) }
         }
     }
 
@@ -313,6 +316,12 @@ public final class RingBLEManager: NSObject, ObservableObject, CBCentralManagerD
     public internal(set) var lastTransferRate: Double?
     /// A delete sent to the ring, waiting for its answer (`deleteRingFile`).
     var pendingDeletion: PendingDeletion?
+    /// The tidy after a sync, waiting to start (`RingTidy.swift`).
+    var tidyWorkItem: DispatchWorkItem?
+    /// A tidy pass is deleting recordings.
+    var isTidyingRing = false
+    /// A button map write waits for a delete to finish: they answer on the same code.
+    var isButtonMapWriteQueued = false
     /// Every listed entry's `syncKey`, merged names included.
     var listedEntryKeys: Set<String> = []
     /// More waits a file list may take when the ring holds files but no entry came yet.

@@ -35,7 +35,7 @@ public struct RingActions {
     public var openFirmware: () -> Void
     /// "bring recordings in on their own".
     public var setAutoSync: (Bool) -> Void
-    /// "clear the ring once they're safe".
+    /// Take each recording off the ring once it's saved on this device (the tidy).
     public var setAutoClear: (Bool) -> Void
     /// Ask the ring for a fresh battery level, storage state and file list (a ring sheet
     /// calls it on appear).

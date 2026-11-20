@@ -143,10 +143,25 @@ extension RingBLEManager {
     /// Writes `map` to the ring (`0x2B`), then reads it back (`0x2C`) to be sure it was saved.
     /// The ring's own "ok" can't be trusted alone: other commands answer on the same code.
     public func setButtonMap(_ map: RingButtonMap, completion: @escaping (RingButtonMapWrite) -> Void) {
+        setButtonMap(map, waits: 12, completion: completion)
+    }
+
+    /// `waits`: how many more half seconds to wait for a delete in flight (the tidy's) to
+    /// answer first, since both answer on `0xE0`.
+    private func setButtonMap(_ map: RingButtonMap, waits: Int, completion: @escaping (RingButtonMapWrite) -> Void) {
+        isButtonMapWriteQueued = false
         guard isProtocolReady else { completion(.refused("ring not connected")); return }
         guard supportsButtonMap else { completion(.refused("this firmware has no button map")); return }
         guard pendingButtonMapWrite == nil else { completion(.refused("a write is already waiting")); return }
         if let problem = map.problem { completion(.refused(problem)); return }
+        if pendingDeletion != nil {
+            guard waits > 0 else { completion(.refused("the ring is busy")); return }
+            isButtonMapWriteQueued = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+                self?.setButtonMap(map, waits: waits - 1, completion: completion)
+            }
+            return
+        }
         let timer = Timer.scheduledTimer(withTimeInterval: 4, repeats: false) { [weak self] _ in
             self?.finishButtonMapWrite(.timedOut)
         }
