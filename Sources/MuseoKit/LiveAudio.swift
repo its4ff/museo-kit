@@ -28,6 +28,12 @@ nonisolated public struct LiveAudioChunk: Sendable {
 
     public let samples: [Int16]
 
+    /// Audio from somewhere else in the same format (16 kHz mono 16-bit), so an app can hand
+    /// its own microphone to whatever reads `LiveAudio`.
+    public init(samples: [Int16]) {
+        self.samples = samples
+    }
+
     /// The format `buffer()` fills: 16 kHz mono 16-bit, interleaved.
     public static func format() -> AVAudioFormat? {
         AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: sampleRate, channels: 1, interleaved: true)

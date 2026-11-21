@@ -11,6 +11,9 @@
 - Not yet: the ring telling the app about each click (the firmware doesn't send it yet).
 - A map write waits for a delete in flight to answer first (both answer on `0xE0`).
 
+**Audio from elsewhere**
+- `LiveAudioChunk(samples:)` is public, so an app can hand its own microphone (16 kHz mono 16-bit) to whatever reads `LiveAudio`, like a hold with no ring.
+
 **Recordings leave the ring one at a time**
 - `autoClearRingStorage` (`RingActions.setAutoClear`) no longer wipes the ring after a clean sync. Each recording saved on this device leaves the ring by itself (Treaty `0x1B`), oldest first, after a sync, a file list or a save. Recordings another device hasn't brought in stay. The rules are in `RingTidy.swift`.
 - Why: the ring's file system slows with every file it holds. At about 80 files a double click took several seconds to light amber.
