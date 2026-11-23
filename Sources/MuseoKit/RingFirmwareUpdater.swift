@@ -12,11 +12,11 @@ public nonisolated enum BundledFirmware {
     static let zipName = "MuseRing"
     /// The build date of the bundled image (the manifest's `time`), yyyyMMdd. Update it
     /// when you drop in a new zip.
-    public static let stamp = "20261026"
+    public static let stamp = "20261118"
 
     /// What the bundled image reports once it runs (Treaty `0x0B`): its MCUboot version,
-    /// major and minor (`manifest.json`'s `version_MCUBOOT`, 1.67.0+0). Update it with the zip.
-    public static let imageVersion = "1.67"
+    /// major and minor (`manifest.json`'s `version_MCUBOOT`, 1.73.0+0). Update it with the zip.
+    public static let imageVersion = "1.73"
 
     /// Whether a ring that reports `ringVersion` runs older firmware than the bundled image.
     /// Compares number by number, so "1.9" is older than "1.64". Unknown is never older.
@@ -79,6 +79,9 @@ public final class RingFirmwareUpdater: NSObject, ObservableObject {
     private var manager: FirmwareUpgradeManager?
     #if canImport(UIKit)
     private var backgroundTask: UIBackgroundTaskIdentifier = .invalid
+    #else
+    /// Keeps a Mac from idling to sleep mid-send (sleep drops the link).
+    private var sleepHold: NSObjectProtocol?
     #endif
 
     // MARK: Time left
@@ -307,13 +310,20 @@ public final class RingFirmwareUpdater: NSObject, ObservableObject {
     }
 
     /// Keeps the screen on and asks for background time: a phone that locks mid-send can
-    /// suspend the app before the ring has the whole image.
+    /// suspend the app before the ring has the whole image. On a Mac, holds off idle sleep
+    /// and App Nap until the update settles.
     private func beginBackgroundTask() {
         #if canImport(UIKit)
         UIApplication.shared.isIdleTimerDisabled = true
         backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "museo.firmware") { [weak self] in
             self?.endBackgroundTask()
         }
+        #else
+        guard sleepHold == nil else { return }
+        sleepHold = ProcessInfo.processInfo.beginActivity(
+            options: [.userInitiated, .idleSystemSleepDisabled],
+            reason: "updating the ring's firmware"
+        )
         #endif
     }
 
@@ -323,6 +333,10 @@ public final class RingFirmwareUpdater: NSObject, ObservableObject {
         guard backgroundTask != .invalid else { return }
         UIApplication.shared.endBackgroundTask(backgroundTask)
         backgroundTask = .invalid
+        #else
+        guard let sleepHold else { return }
+        ProcessInfo.processInfo.endActivity(sleepHold)
+        self.sleepHold = nil
         #endif
     }
 }

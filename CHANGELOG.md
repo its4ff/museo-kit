@@ -1,6 +1,17 @@
 # museo kit changelog
 
-## unreleased (branch button-map)
+## 0.5.0
+
+**Firmware 1.73** (11.18, `20261118A`)
+- `Resources/MuseRing.zip` is the 1.73 image: MCUboot version 1.73.0+0, 436,068 bytes, the same `manifest.json` plus signed, encrypted image as before. The first firmware with the button map.
+- `BundledFirmware.stamp` is `20261118`, so `BundledFirmware.version` says "11.18". `BundledFirmware.imageVersion` is "1.73", so a ring on 1.67 shows `firmwareIsBehind` until it takes the update.
+- On a Mac, an update holds off idle sleep and App Nap until it settles (on an iphone it already kept the screen on and asked for background time).
+
+**Guides for apps** (people and agents)
+- `docs/buttons.md`: the button map, streams that stop by themselves, a picker for iphone and Mac.
+- `docs/firmware.md`: firmware updates from an iphone or a Mac, one screen for both, one device at a time, shipping a new image.
+- `docs/mac.md`: a Mac app on the kit: entitlements, sharing the ring with the iphone, the Mac's microphone as a hold.
+- The README links them, and its install line says 0.5.0.
 
 **The button map** (firmware 1.73, 20261118A)
 - `RingButtonMap`, `RingButtonGesture` and `RingButtonAction`: what click, double click, three, four and five clicks do. Actions are nothing, play or pause, next track, memory, and stream (click to start, click to stop, stopping by itself after `streamMinutes`). Hold, 6 clicks and 10 clicks stay fixed in firmware.

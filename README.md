@@ -1,6 +1,6 @@
 # MuseoKit
 
-MuseoKit is the Swift package that talks to the museo ring. It sets the ring up with iOS's own accessory sheet, keeps the link, streams live recordings while you hold the ring, brings in the ones saved on the ring's memory, decodes them to WAV and updates the ring's firmware. Your app gets each finished recording once, one small status value for its screens, ring events, and closures for its buttons. Everything below that line (Bluetooth, the ring's protocol, sync, setup, firmware) is sealed inside the package.
+MuseoKit is the Swift package that talks to the museo ring, from an iphone or a Mac. It sets the ring up (with iOS's own accessory sheet on an iphone), keeps the link, streams live recordings while you hold the ring, brings in the ones saved on the ring's memory, decodes them to WAV, chooses what each click does, and updates the ring's firmware. Your app gets each finished recording once, one small status value for its screens, ring events, and closures for its buttons. Everything below that line (Bluetooth, the ring's protocol, sync, setup, firmware) is sealed inside the package.
 
 ## What you get
 
@@ -69,7 +69,7 @@ RootView().environment(RingModel.shared)            // the app
 RingLine().environment(RingModel.preview(.syncing))  // previews and mock screens
 ```
 
-- State: `link`, `battery`, `isCharging`, `isLive`, `isRecordingOnRing`, `isSyncing`, `waiting`, `freeStoragePercent`, `minutesLeft`, `isLowBattery`, `isStorageLow`.
+- State: `link`, `battery`, `isCharging`, `isLive`, `isRecordingOnRing`, `isSyncing`, `waiting`, `freeStoragePercent`, `minutesLeft`, `isLowBattery`, `isStorageLow`, `firmwareVersion`, `firmwareIsBehind`, `isFirmwareUpdating`, `buttonMap`.
 - Ready-made copy, lowercase: `shortLine`, `headline`, `deviceLine`, `batteryLine`, `storageLine`, `accessibilityLabel`.
 - Fixtures for previews: `.notSetUp`, `.joining`, `.linked`, `.linkedLow`, `.charging`, `.live`, `.syncing`, `.nearlyFull`, `.away`, `.bluetoothOff` (all in `RingStatus.fixtures`).
 - The ring reports "recording" during a live hold too. Check `isLive` before `isRecordingOnRing`.
@@ -87,17 +87,33 @@ actions.clearStorage()   // wipes the ring. Confirm first.
 RingActions.preview      // does nothing, for previews
 ```
 
-Also `disconnect`, `remove`, `rename`, `setAutoSync(_:)` and `setAutoClear(_:)`.
+Also `disconnect`, `remove`, `rename`, `setAutoSync(_:)`, `setAutoClear(_:)` (each recording leaves the ring once it's saved on this device, one at a time) and `setButtonMap(_:_:)`.
 
-**Update the firmware** with `Museo.firmware`, an `ObservableObject` updater that sends the image bundled in the kit.
+**Choose what each click does** (firmware 1.73 and up). The ring keeps one button map: click, double click, three and four clicks can each be nothing, play or pause, next track, memory, or stream. A stream started with a click stops on the next click, or by itself after `streamMinutes` (1 to 30). It arrives like a hold: `.liveStarted`, audio, `.liveEnded`, a capture. Hold always streams; six clicks (forget) and ten (restart) are fixed.
+
+```swift
+if var map = ring.status.buttonMap {           // nil on older firmware
+    map[.doubleClick] = .stream
+    map.streamMinutes = 5
+    actions.setButtonMap(map) { result in      // writes, reads back, then answers once
+        if case .saved = result { print("saved on the ring") }
+    }
+}
+```
+
+Write it only from a person's pick. The whole guide, with a picker that works on iphone and Mac: [`docs/buttons.md`](docs/buttons.md).
+
+**Update the firmware** with `Museo.firmware`, an `ObservableObject` updater that sends the image bundled in the kit, from an iphone or a Mac.
 
 ```swift
 Museo.firmware.start()     // phase: .preparing, .sending(progress:), .confirming, .resetting, .success, .failed
-BundledFirmware.version    // "10.26"
-BundledFirmware.imageVersion   // "1.67": what the ring reports once it runs this image
-ring.status.firmwareVersion    // what the ring reports now, like "1.62"
+BundledFirmware.version    // "11.18"
+BundledFirmware.imageVersion   // "1.73": what the ring reports once it runs this image
+ring.status.firmwareVersion    // what the ring reports now, like "1.67"
 ring.status.firmwareIsBehind   // the ring runs older firmware than the bundled image
 ```
+
+Only one device can hold the ring during an update, so other devices let it go for that minute. The whole guide, with a screen for both platforms: [`docs/firmware.md`](docs/firmware.md).
 
 **Setup** runs on its own through `RingActions`. `RingSetup.isEnabled` says whether the app's Info.plist turns AccessorySetupKit on, and `RingSetup.shared.logText` holds the last 50 setup events for a console.
 
@@ -105,10 +121,10 @@ ring.status.firmwareIsBehind   // the ring runs older firmware than the bundled 
 
 ## Install
 
-**From GitHub.** File › Add Package Dependencies…, enter `https://github.com/its4ff/museo-kit`, and pin the version museo build uses (`0.2.3`, exact). In a `Package.swift`:
+**From GitHub.** File › Add Package Dependencies…, enter `https://github.com/its4ff/museo-kit`, and pin an exact version (`0.5.0`). In a `Package.swift`:
 
 ```swift
-.package(url: "https://github.com/its4ff/museo-kit", exact: "0.4.0")
+.package(url: "https://github.com/its4ff/museo-kit", exact: "0.5.0")
 ```
 
 **Working on the kit itself?** Clone it next to your app's folder and open the app through a workspace that also holds `../museo-kit`. Xcode then uses the local copy in place of the tagged one (museo build's `scripts/local-kit.sh` makes that workspace).
@@ -123,7 +139,7 @@ ring.syncsNewestFirst = true            // a fresh recording lands in seconds, o
 ring.bringsInOnlyNewRecordings = true   // the iphone already has the ones from before
 ```
 
-`RingActions.bringInEverything` brings in the older ones when asked, once. museo build's `mac/` folder is a whole menu bar app on the kit.
+`RingActions.bringInEverything` brings in the older ones when asked, once. museo build's `mac/` folder is a whole menu bar app on the kit, and [`docs/mac.md`](docs/mac.md) walks through it: entitlements, sharing the ring with the iphone, the button map, the Mac's own microphone as a hold, and firmware.
 
 ## App setup
 
@@ -153,7 +169,7 @@ ring.bringsInOnlyNewRecordings = true   // the iphone already has the ones from 
 ## Rules
 
 - **Sealed.** Apps import `MuseoKit` and nothing else from here. Never edit, copy, wrap or fork its files. No `CoreBluetooth` or second Bluetooth stack in the app, never create a `RingBLEManager`, and never set its `on…` callbacks (the kit owns them; use `Museo.onEvent`). Need something it doesn't do? Ask for a kit change.
-- **One ring app per phone.** Two apps on one ring split its recordings between them: one can clear what the other hasn't brought in. `clearsRingAfterSync` is off by default for this reason, so the ring keeps every recording until someone clears it.
+- **One ring app per phone.** Two apps on one ring split its recordings between them. `clearsRingAfterSync` is off by default, so the ring keeps every recording until someone clears it. Turned on, each recording leaves the ring once this device has saved it, so with two devices on one ring, whichever saves a recording first takes it off.
 - **Save before the ring lets go.** Return true from `onCapture` only once the recording is on disk. Never call `clearRingStorage` from code that runs on its own.
 - **Always 24 kbps.** The kit sets the ring to 24 kbps on every connect. There's no setting, and none should be added.
 
@@ -166,11 +182,20 @@ ring.bringsInOnlyNewRecordings = true   // the iphone already has the ones from 
 
 Apps import `MuseoKit` only. It re-exports the core's public types (`RingBLEManager`, `CompletedCapture`, `CaptureSource`, `RingFile`, `RingSystemState`). The calls that could retire a ring copy without a save, or take a capture before `Museo.onCapture` sees it (`markOfflineSynced`, `drainCaptures`, the manager's `on…` callbacks), are `package`: only MuseoKit can use them.
 
-Bundled resources: `Resources/MuseRing.zip` (the firmware image, `BundledFirmware.stamp`) and `Resources/Media.xcassets` (the setup sheet's picture).
+Bundled resources: `Resources/MuseRing.zip` (the firmware image: 11.18, the ring reports 1.73) and `Resources/Media.xcassets` (the setup sheet's picture).
 
 Files the kit keeps on the phone:
 - `Documents/MuseBuildCaptures/` (`RingBLEManager.capturesDirectory`): each recording as a WAV (16 kHz mono, 16-bit) plus the ring's Opus.
 - `Application Support/MuseoKit/imported-keys.json`: every ring recording ever brought in. Never trimmed, so a recording whose muse you deleted never comes back.
+
+## More
+
+| Page | For |
+|---|---|
+| [`docs/buttons.md`](docs/buttons.md) | the button map: what each click does, streams that stop by themselves, a picker |
+| [`docs/firmware.md`](docs/firmware.md) | firmware updates from an iphone or a Mac, a screen for both, shipping a new image |
+| [`docs/mac.md`](docs/mac.md) | a Mac app on the kit |
+| [`CHANGELOG.md`](CHANGELOG.md) | every release |
 
 ## Versioning
 
