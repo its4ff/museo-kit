@@ -103,6 +103,15 @@ if var map = ring.status.buttonMap {           // nil on older firmware
 
 Write it only from a person's pick. The whole guide, with a picker that works on iphone and Mac: [`docs/buttons.md`](docs/buttons.md).
 
+**Make room on the ring.** It keeps every memory recording until something deletes it (about 3 hours fit).
+
+```swift
+actions.setAutoClear(true)   // the tidy: each recording saved on this device leaves the ring, one at a time
+actions.clearStorage()       // every recording on the ring, saved or not. Can't be undone: confirm first
+```
+
+The tidy runs after each sync, file list or save, oldest first, and only takes what this device has saved, so a second device keeps what it hasn't brought in. It's off by default (`Museo.start(clearsRingAfterSync:)` sets it on the first launch). Fewer files also keep the ring quick to start a memory recording.
+
 **Update the firmware** with `Museo.firmware`, an `ObservableObject` updater that sends the image bundled in the kit, from an iphone or a Mac.
 
 ```swift
@@ -131,7 +140,7 @@ Only one device can hold the ring during an update, so other devices let it go f
 
 Needs iOS 26 or macOS 26 or later, Xcode 26 and Swift tools 6.2. The kit brings in Nordic's [nRF Connect Device Manager](https://github.com/NordicSemiconductor/IOS-nRF-Connect-Device-Manager) 1.14.6 (exact) for firmware updates.
 
-**On a Mac.** The same package builds for macOS 26. There's no accessory sheet on a Mac, so `RingSetup` sets the ring up with a plain Bluetooth scan, and the kit never asks the ring to pair (the bond only carries play and pause, and a Mac's could cost the iphone its own). A Mac beside the iphone usually wants two sync options, set once after `Museo.start`:
+**On a Mac.** The same package builds for macOS 26. Handoff between a Mac and an iphone isn't solved yet: the ring holds one link at a time, so keep it linked to one home device and bring recordings in there. There's no accessory sheet on a Mac, so `RingSetup` sets the ring up with a plain Bluetooth scan, and the kit never asks the ring to pair (the bond only carries play and pause, and a Mac's could cost the iphone its own). A Mac beside the iphone usually wants two sync options, set once after `Museo.start`:
 
 ```swift
 let ring = Museo.start(name: "museo")

@@ -1,5 +1,12 @@
 # museo kit changelog
 
+## 0.5.1
+
+**Clearer about sharing one ring** (docs only)
+- `docs/mac.md` and the README say plainly that handoff between a Mac and an iphone isn't solved: keep the ring linked to one home device and bring recordings in there. museo build's `RingHandoff.swift` is marked as an experiment.
+- Making room on the ring is written up for apps: the tidy (`setAutoClear`, one saved recording at a time) and `clearStorage` (everything, behind a confirm).
+- `Museo.start(clearsRingAfterSync:)` says it turns the tidy on, not a wipe.
+
 ## 0.5.0
 
 **Firmware 1.73** (11.18, `20261118A`)

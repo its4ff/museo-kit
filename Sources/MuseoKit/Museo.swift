@@ -56,9 +56,10 @@ public enum Museo {
     ///
     /// - Parameters:
     ///   - name: what iOS's accessory sheet calls the ring.
-    ///   - clearsRingAfterSync: wipe the ring after every clean sync. Off by default, so a
-    ///     second ring app on the phone (or a reinstall) never loses a recording. Applied
-    ///     on the first launch only; after that the ring sheet's switch decides.
+    ///   - clearsRingAfterSync: turn the tidy on: each recording saved on this device leaves
+    ///     the ring by itself, one at a time (`RingTidy.swift`). Off by default, so a second
+    ///     ring app on the phone (or a reinstall) never loses a recording. Applied on the
+    ///     first launch only; after that the ring sheet's switch decides.
     @discardableResult
     public static func start(name: String = "museo", clearsRingAfterSync: Bool = false) -> RingBLEManager {
         if let manager { return manager }

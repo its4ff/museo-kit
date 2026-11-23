@@ -34,15 +34,26 @@ Entitlements and Info.plist:
 <string>museo hears this mac's microphone while you hold a key.</string>
 ```
 
-## Sharing one ring with the iphone
+## One ring, one home device
 
-The ring holds one link at a time. On a Mac that lives beside an iphone, borrow it:
+**Handoff between a Mac and an iphone isn't solved yet.** The ring holds one bluetooth link at a time, and the kit has no way to pass it from one device to the other on its own. So for now:
 
-- **While the ring is set up and away,** ask for it every few seconds (`RingActions.lookForIt()`), so it links moments after the iphone lets it go.
-- **When the Mac sleeps or its screen locks,** let it go (`RingActions.disconnect()`), so the iphone has it back without a tap. Leave it alone while `isRecordingOnRing && !isLive` (a memory recording) or `isFirmwareUpdating`.
-- **A ring the person disconnected by hand stays disconnected.** `ring.status.userDisconnected` says so; only reconnect what your app let go itself.
+- **Pick one home device** and keep the ring linked to it: the iphone or the Mac.
+- **Bring in recordings on the device the ring is linked to.** Memory recordings wait on the ring and come in wherever it's linked next, so the library you keep is the one on that device. Syncing libraries between devices is up to your app; the kit doesn't do it.
+- **To use the other device,** disconnect the ring on the first one (`RingActions.disconnect()`), then link it on the second (`RingActions.lookForIt()`).
 
-museo build's `mac/Sources/MuseoMac/RingHandoff.swift` is the whole thing in 100 lines.
+What the kit does help with when a Mac and an iphone share one ring:
+- `bringsInOnlyNewRecordings` (above) leaves the recordings from before this Mac on the ring for the iphone, and `RingActions.bringInEverything()` brings them in when asked.
+- With the tidy on (`setAutoClear(true)`, below), each device deletes only the recordings it has saved, so neither takes what the other hasn't brought in. Whichever device saves a recording first takes it off the ring.
+
+museo build's Mac app tries one more step, as an experiment: it lets the ring go when the Mac sleeps or locks, and keeps asking for it while it's away (`mac/Sources/MuseoMac/RingHandoff.swift`). It works when one device is clearly in use, but the two devices can still race for the ring. Leave it alone while `isRecordingOnRing && !isLive` (a memory recording) or `isFirmwareUpdating`, and never reconnect a ring the person disconnected by hand (`ring.status.userDisconnected`).
+
+## Recordings on the ring
+
+The ring keeps every memory recording until something deletes it, about 3 hours of room. Two ways to make room, the same on a Mac and an iphone:
+
+- **One at a time, after they're saved** (the tidy): `RingActions.setAutoClear(true)`, or `Museo.start(clearsRingAfterSync: true)` for the first launch. After each sync, file list or save, each recording saved on this device leaves the ring by itself, oldest first. Recordings this device hasn't saved stay. Fewer files also keep the ring quick: at about 80 a double click took seconds to light amber. Off by default.
+- **Everything at once:** `RingActions.clearStorage()` wipes every recording on the ring, saved or not. It can't be undone, so only behind a person's confirm ("clear the ring?"), never from code that runs on its own.
 
 ## Holds, streams and the button map
 
