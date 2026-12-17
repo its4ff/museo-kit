@@ -36,7 +36,16 @@ Entitlements and Info.plist:
 
 ## One ring, one home device
 
-**Handoff between a Mac and an iphone isn't solved yet.** The ring holds one bluetooth link at a time, and the kit has no way to pass it from one device to the other on its own. So for now:
+**On firmware from 2026-12-01 the ring keeps two links: the iphone and a computer at once.** What you hold streams to whichever link claimed last, and back to the iphone when the claimer drops.
+
+- **A Mac claims as it links.** Set `Museo.manager?.claimsAudioAs = .computer` before the ring links. The iphone leaves it nil: the ring streams to it whenever no computer has claimed.
+- **`RingStatus.audioIsHere`** says where holds go: true here, false on the other link, nil until the ring says and on older firmware.
+- **To take the holds back later,** set `claimsAudioAs` and call `claimAudio()`. Do it when the person asks, not on your own: a claim pulls the ring away from the device in use.
+- **To give them back,** a Mac disconnects (`RingActions.disconnect()`), and the ring falls back to the iphone.
+
+Two links cost the ring more standby power than one, so let go of the second link when it isn't in use.
+
+**On older firmware, handoff isn't solved.** The ring holds one bluetooth link at a time, and the kit has no way to pass it from one device to the other on its own. So there:
 
 - **Pick one home device** and keep the ring linked to it: the iphone or the Mac.
 - **Bring in recordings on the device the ring is linked to.** Memory recordings wait on the ring and come in wherever it's linked next, so the library you keep is the one on that device. Syncing libraries between devices is up to your app; the kit doesn't do it.

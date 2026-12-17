@@ -267,6 +267,13 @@ public final class RingBLEManager: NSObject, ObservableObject, CBCentralManagerD
     @Published public internal(set) var buttonMap: RingButtonMap?
     /// A button map write waiting on the ring (`setButtonMap`).
     var pendingButtonMapWrite: PendingButtonMapWrite?
+    /// Claim the ring's streamed audio as this kind of device the moment it links
+    /// (`claimAudio`). Nil never claims, which is right for the iphone: the ring sends it
+    /// the audio whenever no computer has claimed it. Set before the ring links.
+    public var claimsAudioAs: RingClaimRole?
+    /// Whether this link gets the ring's streamed audio, as the ring last said (`0x31`).
+    /// Nil until it says, while away, and on firmware with one link.
+    @Published public internal(set) var audioIsHere: Bool?
     /// The firmware the ring says it runs, "major.minor" like "1.64" (Treaty `0x0B`, answered
     /// by `0x0C`, as muse 54 reads it). Asked once per connection, so it's fresh after an
     /// update restarts the ring. Kept while the ring is away; nil until it answers, and
@@ -1201,6 +1208,8 @@ public final class RingBLEManager: NSObject, ObservableObject, CBCentralManagerD
             }
         case .buttonMapApply:
             handleButtonMap(frame.payload)
+        case .claimApply:
+            handleClaim(frame.payload)
         case .setRecordBitrate:
             // The ack payload is a status byte, not a bitrate code — reading it as
             // one and "correcting" it is how you get an endless write loop.
@@ -1498,6 +1507,7 @@ public final class RingBLEManager: NSObject, ObservableObject, CBCentralManagerD
         didCorrectBitrate = false
         didResetNoiseReduction = false
         buttonMap = nil
+        audioIsHere = nil
         finishButtonMapWrite(.refused("ring disconnected"))
         isConnected = false
         isBondConfirmed = false
@@ -1552,6 +1562,8 @@ public final class RingBLEManager: NSObject, ObservableObject, CBCentralManagerD
     // MARK: - CBPeripheralDelegate
 
     private func discoverRequiredServices(on peripheral: CBPeripheral) {
+        // Reading battery level isn't what makes macOS ask to pair: tested on two-link
+        // firmware (2026-12-01) with it left unread, and the prompt still came.
         peripheral.discoverServices([
             Self.serviceUUID,
             Self.opusServiceUUID,
@@ -1589,6 +1601,8 @@ public final class RingBLEManager: NSObject, ObservableObject, CBCentralManagerD
 
         if isProtocolReady && !didRunProtocolStartup {
             didRunProtocolStartup = true
+            // First, so the ring knows this is the computer before the button map is read.
+            claimAudio()
             queryBondState()
             triggerPairingIfNeeded()
             setCurrentTime()
@@ -1602,7 +1616,27 @@ public final class RingBLEManager: NSObject, ObservableObject, CBCentralManagerD
         }
     }
 
+    // MARK: - Which characteristic wants encryption
+    // A characteristic that needs encryption makes an unpaired central (a mac) pair, and
+    // macOS shows its prompt. Dismissed, the operation fails here, naming the characteristic.
+
+    public func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {
+        if let error {
+            print("[muse][ble] subscribe \(characteristic.uuid.uuidString) in \(characteristic.service?.uuid.uuidString ?? "?") failed: \(error.localizedDescription)")
+        } else {
+            print("[muse][ble] subscribed \(characteristic.uuid.uuidString) in \(characteristic.service?.uuid.uuidString ?? "?")")
+        }
+    }
+
+    public func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {
+        guard let error else { return }
+        print("[muse][ble] write \(characteristic.uuid.uuidString) failed: \(error.localizedDescription)")
+    }
+
     public func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
+        if let error {
+            print("[muse][ble] read \(characteristic.uuid.uuidString) failed: \(error.localizedDescription)")
+        }
         guard error == nil, let data = characteristic.value else { return }
 
         if characteristic.uuid == Self.batteryCharUUID {

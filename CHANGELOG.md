@@ -1,5 +1,12 @@
 # museo kit changelog
 
+## 0.6.0
+
+**Two links: the iphone and a computer at once** (firmware from 2026-12-01)
+- `RingBLEManager.claimsAudioAs` (`.phone` or `.computer`): claim the ring's streamed audio as soon as the ring links, before the button map is read (Treaty `0x2F`, one byte role). Nil never claims, which is right for the iphone: the ring streams to it whenever no computer has claimed.
+- The ring's claim note (`0x31`) lands in `audioIsHere` and `RingStatus.audioIsHere`: true when holds stream to this device. `claimAudio()` and `requestClaim()` (`0x30`) for apps that claim again later.
+- On this firmware a computer's `0x2B` / `0x2C` read and write its own button map, in use while it has the claim. The iphone's map stays as it is.
+
 ## 0.5.1
 
 **Clearer about sharing one ring** (docs only)

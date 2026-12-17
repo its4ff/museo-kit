@@ -140,7 +140,7 @@ Only one device can hold the ring during an update, so other devices let it go f
 
 Needs iOS 26 or macOS 26 or later, Xcode 26 and Swift tools 6.2. The kit brings in Nordic's [nRF Connect Device Manager](https://github.com/NordicSemiconductor/IOS-nRF-Connect-Device-Manager) 1.14.6 (exact) for firmware updates.
 
-**On a Mac.** The same package builds for macOS 26. Handoff between a Mac and an iphone isn't solved yet: the ring holds one link at a time, so keep it linked to one home device and bring recordings in there. There's no accessory sheet on a Mac, so `RingSetup` sets the ring up with a plain Bluetooth scan, and the kit never asks the ring to pair (the bond only carries play and pause, and a Mac's could cost the iphone its own). A Mac beside the iphone usually wants two sync options, set once after `Museo.start`:
+**On a Mac.** The same package builds for macOS 26. On firmware from 2026-12-01 the ring can stay linked to the iphone and a Mac at once, and holds stream to whichever claimed last (`claimsAudioAs`, in [`docs/mac.md`](docs/mac.md)). Older firmware holds one link at a time, so there keep it linked to one home device and bring recordings in there. There's no accessory sheet on a Mac, so `RingSetup` sets the ring up with a plain Bluetooth scan, and the kit never asks the ring to pair (the bond only carries play and pause, and a Mac's could cost the iphone its own). A Mac beside the iphone usually wants two sync options, set once after `Museo.start`:
 
 ```swift
 let ring = Museo.start(name: "museo")

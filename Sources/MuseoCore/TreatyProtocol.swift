@@ -45,6 +45,15 @@ enum TreatyCommand: UInt8 {
     case getButtonMap = 0x2C
     /// The ring's button map, 8 bytes.
     case buttonMapApply = 0x2D
+    /// Send streamed audio to this link from now on: one byte, 0 a phone, 1 a computer. The
+    /// role also picks this link's button map (0x2B / 0x2C read and write it). A claim during
+    /// a hold waits for the hold to end. The ring answers on 0xE0. Two-link firmware (2026-12-01).
+    case setClaim = 0x2F
+    /// Ask who has the audio. The ring answers with `claimApply`.
+    case getClaim = 0x30
+    /// One byte, 1 when this link gets the audio. Also sent to both links whenever it changes,
+    /// a disconnect included.
+    case claimApply = 0x31
     case errorState = 0xE0
     case systemState = 0xE1
     case getSystemState = 0xE2

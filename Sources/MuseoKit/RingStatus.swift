@@ -79,6 +79,10 @@ public nonisolated struct RingStatus: Equatable, Sendable {
     /// What each click does, as the ring last said. Nil until it answers, and on firmware
     /// older than 1.73, which has no button map.
     public var buttonMap: RingButtonMap?
+    /// Whether holds stream to this device, on a ring linked to the iphone and a computer at
+    /// once. False while another device has claimed them. Nil until the ring says, and on
+    /// firmware with one link.
+    public var audioIsHere: Bool?
 
     // Beyond the spec, all optional for views:
 
